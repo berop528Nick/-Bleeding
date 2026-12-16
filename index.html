@@ -19,6 +19,8 @@
 
 <style>
   html, body { margin: 0; height: 100%; background: linear-gradient(180deg, #ffe3f0, #f3e8ff); }
+  /* ห้ามคลุมดำ / คัดลอก / กดค้างเพื่อบันทึกรูป */
+  html, body, * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-user-drag: none; }
   /* หน้ารอระหว่างเปิดแอป (โชว์ก่อนที่ iframe จะโหลดเสร็จ) */
   #boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
           font-family: system-ui, sans-serif; color: #b8327a; }
@@ -32,5 +34,8 @@
   <div id="boot"><img src="apple-touch-icon.png" alt=""><div>กำลังเปิด…</div></div>
   <iframe src="https://script.google.com/macros/s/AKfycbxby2A6cIbWd6Qu7j6-YoSirkuxX5cFEeoA8zLC8pjFvO2BfEOexBktoHP2ADawpXaOrg/exec"
           title="อย่าลืมกินยา" onload="this.classList.add('ready')"></iframe>
+  <script>
+    ['copy', 'cut', 'selectstart', 'contextmenu', 'dragstart'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
+  </script>
 </body>
 </html>
