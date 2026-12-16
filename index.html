@@ -22,6 +22,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   html, body { margin: 0; height: 100%; background: linear-gradient(180deg, #ffe3f0, #f3e8ff); }
+  /* ล็อกหน้านอกสุดไม่ให้เลื่อน/เด้ง → แถบเมนูในแอปติดขอบล่างตลอด */
+  html, body { overflow: hidden; overscroll-behavior: none; position: fixed; inset: 0; width: 100%; }
+  #safeProbe { position: fixed; left: 0; bottom: 0; width: 0; height: env(safe-area-inset-bottom); visibility: hidden; pointer-events: none; }
   /* ห้ามคลุมดำ / คัดลอก / กดค้างเพื่อบันทึกรูป */
   html, body, * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-user-drag: none; }
   /* ================= หน้ารอระหว่างเปิดแอป (โชว์ก่อนที่ iframe จะโหลดเสร็จ) ================= */
@@ -103,7 +106,7 @@
            animation: slide 1.5s cubic-bezier(.65,0,.35,1) infinite; }
   @keyframes slide { 0% { left: -45%; width: 30%; } 50% { width: 55%; } 100% { left: 100%; width: 30%; } }
 
-  iframe { position: relative; display: block; border: 0; width: 100%; height: 100vh; height: 100dvh; opacity: 0; transition: opacity .4s ease; background: transparent; }
+  iframe { position: fixed; inset: 0; display: block; border: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .4s ease; background: transparent; }
   iframe.ready { opacity: 1; }
 </style>
 </head>
@@ -126,10 +129,28 @@
     </span></div>
     <div class="bar"><i></i></div>
   </div>
-  <iframe src="https://script.google.com/macros/s/AKfycbxby2A6cIbWd6Qu7j6-YoSirkuxX5cFEeoA8zLC8pjFvO2BfEOexBktoHP2ADawpXaOrg/exec"
+  <div id="safeProbe"></div>
+  <iframe id="appFrame" src="https://script.google.com/macros/s/AKfycbxby2A6cIbWd6Qu7j6-YoSirkuxX5cFEeoA8zLC8pjFvO2BfEOexBktoHP2ADawpXaOrg/exec"
           title="อย่าลืมกินยา" onload="bootDone(this)"></iframe>
   <script>
     ['copy', 'cut', 'selectstart', 'contextmenu', 'dragstart'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
+
+    // ----- ส่งความสูงแถบโฮม (safe area) เข้าไปในแอป ซึ่งซ้อนอยู่ใน iframe หลายชั้นของ Apps Script -----
+    (function () {
+      const frame = document.getElementById('appFrame'), probe = document.getElementById('safeProbe');
+      const send = () => {
+        const msg = { type: 'pr-safe', bottom: probe.getBoundingClientRect().height || 0 };
+        (function walk(w, depth) {
+          try { w.postMessage(msg, '*'); } catch (e) { }
+          if (depth > 4) return;
+          try { for (let i = 0; i < w.frames.length; i++) walk(w.frames[i], depth + 1); } catch (e) { }
+        })(frame.contentWindow, 0);
+      };
+      window.addEventListener('message', e => { if (e.data && e.data.type === 'pr-safe-req') send(); });
+      window.addEventListener('resize', send);
+      window.addEventListener('orientationchange', () => setTimeout(send, 300));
+      frame.addEventListener('load', () => { send(); setTimeout(send, 1500); setTimeout(send, 4000); });
+    })();
 
     // ----- หน้ารอเปิดแอป -----
     (function () {
